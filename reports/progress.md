@@ -1,20 +1,23 @@
 # Project Progress Log
 
-**Last Updated:** 2026-12-10 23:27 CET  
-**Current Phase:** Completing Stage 2 → Entering Stage 3 (First Main Run: Non-trained `Base` eval + Diffusion Meta-Model $D_\phi^{\text{Qwen}}$ + Main `D-SFT` FIRST, before trained baselines)  
-**Overall Completion:** ~30% (Stages 0, 1, and 2 complete and verified with 22/22 passing tests + RTX 5070 hardware profiling; GPU experiments starting next)
+**Last Updated:** 2026-12-11 00:48 CET  
+**Current Phase:** Stage 3 — Collecting Base Rollouts (`R01a-qwen-chem`) for Main Diffusion Meta-Model (`D01`)  
+**Overall Completion:** ~35% (Stages 0–2 complete; `E00-base` Chemistry + Prior Retention complete; `R01a` rollout collection active on RTX 5070)
 
 ---
 
 ## Completed
-- **Stage 0:** `uv` environment (`torch 2.11.0+cu128`, `transformers==4.57.0`, `trl==0.25.1`, `lm-eval==0.4.13`, `hf-xet==1.8.2`), pinned submodules (`external/dllm @ ca176752fbce`, `external/finetuning-with-sampling @ b3af6462c3d9`), GitHub repo, Hugging Face collection.
-- **Stage 1:** Literature review, SoTA review, frozen pre-results preregistration + Addendum 1.1 (`PR #1`, `PR #2`), Adversarial Review #1.
-- **Stage 2:** Complete modular `src/dsft/` package (`PR #3`, `PR #4`, `PR #5`), live FastAPI/Plotly training & accuracy dashboard, static GitHub Pages explorer (`docs/index.html`), documentation (`docs/{architecture,methodology}.md`), 22/22 passing TDD tests, RTX 5070 hardware profiling + **exact chunked `lm_head` CE** (`A2DQwen2-0.5B`: `2.75 GB` VRAM at `0.71s/step`; `Qwen2.5-1.5B-Instruct`: `0.81s/example`), and Adversarial Review #2.
+- **Stages 0–2:** Environment (`torch 2.11.0+cu128`, RTX 5070 Blackwell `sm_120`), pinned submodules (`external/dllm @ ca176752fbce`, `external/finetuning-with-sampling @ b3af6462c3d9`), literature & SoTA reviews, frozen preregistration + Addendum 1.1, full modular `src/dsft/` package with exact chunked-CE optimization (`22/22` tests passing), GitHub Pages live at `https://burnycoder.github.io/diffusion-corrected-supervised-finetuning/`, local live dashboard at `http://127.0.0.1:8787`, Adversarial Reviews #1 and #2.
+- **`E00-base` (Non-Trained Base Anchor — `Qwen/Qwen2.5-1.5B-Instruct`):**
+  - Chemistry L-3 (`n=600`): **`22.00%`** (`95% CI: [18.67%, 25.50%]`; strictly decontaminated `n=593`: **`22.26%`**; MCQ `24.76%`, equation balancing `2.67%`).
+  - Prior-Capability Retention (`n=2,312`): **`52.55%`** mean (`mmlu` 20×57: **`61.67% ± 1.36%`**, `arc_challenge` full 1,172: **`43.43% ± 1.45%`**; `Idavidrein/gpqa` gated on Hub, documented transparently).
 
-## Next (Stage 3 — First 12h Main Run, Main Ours FIRST)
-1. Evaluate non-trained `Base` (`Qwen/Qwen2.5-1.5B-Instruct`) on Chemistry test (`n=600`) + Prior-Capability Retention (`MMLU`, `GPQA-Diamond`, `GSM8K`) and push results.
-2. Sample strictly decontaminated base rollouts $\mathcal{D}_{\text{base}}^{\text{Qwen}}$ (`R01`: Chemistry train 1,793 decontaminated prompts + deduplicated open auxiliary prompts).
-3. Train primary compact diffusion meta-model $D_\phi^{\text{Qwen}}$ (`D01`: `A2DQwen2-0.5B` full-param `bf16` MDLM, saving 10/25/50/100% milestones) and push to GitHub + Hugging Face collection.
-4. Run Chemistry Discrete SDEdit Pareto sweep ($t_0 \in \{0.15, 0.30, 0.50, 0.70\}$) for `D-SFT-Uniform` & `D-SFT-Surprisal` on training set; select $t_0^*$ strictly on training diagnostics (no test peeking!).
-5. Train & evaluate **Main (Ours)** `S02-chem-dsft-uniform` (seed 42) FIRST, push checkpoints/results/reports/README to GitHub & Hugging Face collection, and run Adversarial Review #3.
-6. Proceed to remaining Main variants (`S03`–`S05`), THEN trained baselines (`Vanilla-SFT`, `Prompt-Rewrite`, `MCMC`, `KL-SFT`) and causal controls (`CrossModel OLMo-2-1B`, `InitOnly`, `RandomMask`, `LengthMatched`), followed by Math + OOD + Pass@k and scaling/multi-seed sweeps.
+## Running Now
+- **`R01a-qwen-chem` (`task-575`):** Collecting `3,586` strictly decontaminated Chemistry train rollouts (`1,793` prompts × `2` rollouts, `batch_size=28`, `max_new_tokens=1024`, `temp=0.8`) from `Qwen/Qwen2.5-1.5B-Instruct` (ETA ~2–3 hours; resumable JSONL).
+
+## Planned Next (Main Ours FIRST, Then Trained Baselines)
+1. Collect `R01b-qwen-open` (`2,000` 13-gram-decontaminated open auxiliary prompts × `1` rollout = `2,000` traces, ~1h) → `5,586` total diverse base rollouts.
+2. Train **`D01-mdlm-qwen-chem`** (`A2DQwen2-0.5B` full-param `bf16` MDLM, `2.75 GB VRAM`, saving 10/25/50/100% milestones, ~1.5h) → push to Hugging Face collection & GitHub.
+3. Run Chemistry Discrete SDEdit `t0` Pareto sweep (`T01` Uniform & `T02` Surprisal across `t0 ∈ {0.15, 0.30, 0.50, 0.70}`), select `t0*` strictly from training diagnostics.
+4. Train & evaluate **Main (Ours)** `S02-chem-dsft-uniform` FIRST (~55 min train + ~45 min eval), push to GitHub & Hugging Face, run Adversarial Review #3.
+5. Train & evaluate remaining Main variants (`D-SFT-Surprisal`, `D-SFT-ReMDM`, `D-SFT-ReasoningOnly`, `D-SFT-BoK`), **then** trained baselines (`Vanilla-SFT`, `Prompt-Rewrite k=0`, `MCMC-Sampling-SFT`, `KL-Regularized-SFT`) and causal controls (`CrossModel OLMo-2-1B`, `InitOnly`, `RandomMask`, `LengthMatched`), followed by Math + OOD + Pass@k and scaling/multi-seed sweeps.

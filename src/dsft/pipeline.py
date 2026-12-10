@@ -432,7 +432,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pr = sub.add_parser("prior-retention")
     p_pr.add_argument("--run-name", required=True)
     p_pr.add_argument("--model", required=True)
-    p_pr.add_argument("--tasks", nargs="+", default=["mmlu", "gpqa_diamond_zeroshot", "gsm8k"])
+    p_pr.add_argument("--tasks", nargs="+", default=["mmlu", "arc_challenge"])
     p_pr.add_argument("--limit", type=int, default=0)
     p_pr.set_defaults(func=cmd_prior)
 

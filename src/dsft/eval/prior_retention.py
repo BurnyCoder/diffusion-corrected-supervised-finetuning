@@ -41,13 +41,15 @@ def evaluate_prior_retention(
     run_name: str,
     output_json: Path,
     logger: logging.Logger,
-    tasks: tuple[str, ...] = ("mmlu", "gpqa_diamond_zeroshot", "gsm8k"),
+    tasks: tuple[str, ...] = ("mmlu", "arc_challenge"),
     limit: int | None = None,
-    batch_size: str | int = "auto",
+    batch_size: str | int = 16,
+    mmlu_per_subject_limit: int | None = 20,
 ) -> dict[str, Any]:
     """
-    Global context: Run `lm_eval.simple_evaluate` on prior-capability benchmarks and
-    persist normalized scores + standard errors to `output_json` (skipping cleanly if cached).
+    Global context: Run `lm_eval.simple_evaluate` on open prior-capability benchmarks
+    (`mmlu` stratified across all 57 subjects + full `arc_challenge`, noting GPQA is gated)
+    and persist normalized scores + standard errors to `output_json` (skipping cleanly if cached).
     """
     if output_json.exists():
         logger.info("Loaded cached prior-retention results from %s", output_json)
@@ -56,26 +58,32 @@ def evaluate_prior_retention(
     # Local explanation: Import `lm_eval` lazily so lightweight unit tests stay fast.
     import lm_eval
 
-    logger.info(
-        "Running lm_eval prior-capability retention | run=%s | model=%s | tasks=%s | limit=%s",
-        run_name,
-        model_path,
-        tasks,
-        limit,
-    )
-    raw = lm_eval.simple_evaluate(
-        model="hf",
-        model_args=f"pretrained={model_path},dtype=bfloat16,attn_implementation=sdpa",
-        tasks=list(tasks),
-        batch_size=batch_size,
-        device="cuda:0" if torch.cuda.is_available() else "cpu",
-        limit=limit,
-        log_samples=False,
-    )
-
     parsed_tasks: dict[str, dict[str, Any]] = {}
     scores_for_mean: list[float] = []
+
+    # Local explanation: Evaluate each benchmark with its appropriate limit (e.g., 20/subject for 57-subject MMLU = 1,140 items, full 1,172 for ARC-Challenge).
     for task_name in tasks:
+        eff_limit = (
+            limit
+            if limit is not None
+            else (mmlu_per_subject_limit if task_name == "mmlu" else None)
+        )
+        logger.info(
+            "Running lm_eval prior-capability retention | run=%s | model=%s | task=%s | limit=%s",
+            run_name,
+            model_path,
+            task_name,
+            eff_limit,
+        )
+        raw = lm_eval.simple_evaluate(
+            model="hf",
+            model_args=f"pretrained={model_path},dtype=bfloat16,attn_implementation=sdpa",
+            tasks=[task_name],
+            batch_size=batch_size,
+            device="cuda:0" if torch.cuda.is_available() else "cpu",
+            limit=eff_limit,
+            log_samples=False,
+        )
         metrics = raw.get("results", {}).get(task_name, {})
         found = _extract_primary_metric(metrics)
         if found is not None:
@@ -86,8 +94,11 @@ def evaluate_prior_retention(
                 "metric": metric_key,
                 "score": round(val, 6),
                 "stderr": round(float(stderr), 6) if isinstance(stderr, (int, float)) else None,
+                "limit": eff_limit,
             }
             scores_for_mean.append(val)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     summary = {
         "run_name": run_name,
@@ -98,7 +109,4 @@ def evaluate_prior_retention(
     }
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
     return summary

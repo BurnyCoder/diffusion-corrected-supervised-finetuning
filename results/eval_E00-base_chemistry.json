@@ -1,0 +1,27 @@
+{
+  "run_name": "E00-base",
+  "model_path": "Qwen/Qwen2.5-1.5B-Instruct",
+  "domain": "chemistry",
+  "num_items": 600,
+  "num_samples_per_item": 1,
+  "accuracy": 0.22,
+  "decontaminated_num_items": 593,
+  "decontaminated_accuracy": 0.222597,
+  "accuracy_by_task_type": {
+    "filling": {
+      "n": 75,
+      "accuracy": 0.026667
+    },
+    "mcq-4-choices": {
+      "n": 525,
+      "accuracy": 0.247619
+    }
+  },
+  "pass_at_k": {
+    "pass@1": 0.22
+  },
+  "empirical_reverse_kl_per_token": 0.0,
+  "mean_base_logprob_of_gen": -0.508589,
+  "mean_response_tokens": 518.55,
+  "predictions_jsonl": "D:\\AI\\diffusion-corrected-supervised-finetuning\\eval_cache\\preds_E00-base_chemistry.jsonl"
+}

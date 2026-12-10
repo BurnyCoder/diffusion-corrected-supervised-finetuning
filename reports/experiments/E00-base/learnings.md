@@ -1,0 +1,6 @@
+# Learnings From `E00-base`
+
+1. **Log-Prob Scoring OOM Root Cause & Fix:** The initial `batch_size=16` run OOM'd at `score_sequence_logprobs` because `F.log_softmax(logits[:, :-1, :].float())` allocated `3.7 GB` for `[4, 1536, 151936]` fp32 logits on top of KV cache. Replacing this with `backbone` hidden states + 256-token chunked `lm_head` `logsumexp` cut scoring VRAM to `0.2 GB` (`PR #6`), allowing the full `600`-item run to complete at `batch_size=24` using only `5.36 GB / 8.15 GB` VRAM.
+2. **Throughput Scaling:** Benchmarking `batch_size ∈ {8, 16, 24, 32}` showed decoding throughput jumps from `46.3 tok/s` (`bs=8` cold) to `380.2 tok/s` (`bs=32` at `3.96 GB` VRAM).
+3. **Why Balancing Accuracy Is Only 2.67%:** Inspecting actual generated responses (`idx=1`, `idx=6`) showed `Qwen2.5-1.5B-Instruct` often wraps balanced equations in LaTeX `\( \text{Zn} + \dots \)` or fails stoichiometric atom counts; equation balancing therefore provides a crisp test of genuine symbolic skill acquisition during SFT.
+4. **Prior Retention Caching:** Once all 57 MMLU subjects cached on `D:\AI\hf_cache`, `lm_eval` ran `150–220 req/s` (`31s` for all 1,172 ARC-Challenge questions), making full prior-retention evaluation cheap (~1–2 min) for every future trained checkpoint.
