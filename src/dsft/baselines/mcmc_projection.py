@@ -49,7 +49,7 @@ def _score_token_ids(
     context_ids: list[int],
     response_ids: list[int],
 ) -> float:
-    """Compute exact mean log-probability $\frac{1}{L}\sum_i \log p_{\text{base}}(y_i \mid x, y_{<i})$."""
+    r"""Compute exact mean log-probability $\frac{1}{L}\sum_i \log p_{\text{base}}(y_i \mid x, y_{<i})$."""
     # Local explanation: Single causal forward pass matching `get_logprobs_vLLM` in `boost_sci.py:55-82`.
     if not response_ids:
         return float("-inf")

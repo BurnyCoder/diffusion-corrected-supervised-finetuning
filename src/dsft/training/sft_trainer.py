@@ -123,7 +123,7 @@ class ChunkedSFTTrainer(SFTTrainer):
 
 
 class KLRegularizedSFTTrainer(SFTTrainer):
-    """
+    r"""
     Global context: Thin subclass of `trl.SFTTrainer` adding token-level forward KL
     anchoring $\beta\,\mathrm{KL}(p_{\text{base}} \| p_\theta)$ (or reverse KL) on
     completion tokens (`labels != -100`) to test loss-level KL regularization against

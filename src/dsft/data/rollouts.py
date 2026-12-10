@@ -29,6 +29,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, P
 
 from dsft.data.datasets import BenchmarkExample
 from dsft.logging_utils import LLMTraceLogger, TelemetryWriter, append_jsonl_durable, load_jsonl
+from dsft.memory_utils import extract_backbone_and_lm_head
 
 
 def format_chat_prompt(prompt: str, tokenizer: PreTrainedTokenizerBase) -> str:
@@ -113,22 +114,47 @@ def score_sequence_logprobs(
             input_ids[i, : len(seq)] = torch.tensor(seq, dtype=torch.long, device=device)
             attention_mask[i, : len(seq)] = 1
 
-        # Local explanation: Single causal forward pass; logits[:, j-1] predicts token j.
-        logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
-        log_probs = F.log_softmax(logits[:, :-1, :].float(), dim=-1)
-        targets = input_ids[:, 1:]
-        gathered = torch.gather(log_probs, dim=-1, index=targets.unsqueeze(-1)).squeeze(-1)
-
-        for i, (c, r_ids) in enumerate(zip(resp_starts, resp_slices)):
-            if not r_ids:
-                results.append((float("-inf"), [], []))
-                continue
-            # Local explanation: Token at position `c` is predicted by logit at index `c - 1`.
-            start_pos = max(0, c - 1)
-            end_pos = start_pos + len(r_ids)
-            tok_lps = gathered[i, start_pos:end_pos].cpu().tolist()
-            mean_lp = float(sum(tok_lps) / len(tok_lps)) if tok_lps else float("-inf")
-            results.append((mean_lp, tok_lps, r_ids))
+        # Local explanation: Compute exact per-token log-probs via backbone hidden states +
+        # chunked `lm_head` strictly on response positions (0.2 GB vs. 5.6 GB for `[B, L, 151936]`!).
+        parts = extract_backbone_and_lm_head(model)
+        if parts is not None:
+            backbone, lm_head = parts
+            hidden = backbone(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+            for i, (c, r_ids) in enumerate(zip(resp_starts, resp_slices)):
+                if not r_ids:
+                    results.append((float("-inf"), [], []))
+                    continue
+                start_pos = max(0, c - 1)
+                end_pos = start_pos + len(r_ids)
+                row_h = hidden[i, start_pos:end_pos, :]  # [R, D]
+                row_t = input_ids[i, c : c + len(r_ids)]  # [R]
+                tok_lps: list[float] = []
+                for ch_s in range(0, len(r_ids), 256):
+                    ch_e = ch_s + 256
+                    ch_logits = lm_head(row_h[ch_s:ch_e]).float()
+                    ch_tgt = row_t[ch_s:ch_e]
+                    tgt_l = torch.gather(ch_logits, dim=-1, index=ch_tgt.unsqueeze(-1)).squeeze(-1)
+                    lse = torch.logsumexp(ch_logits, dim=-1)
+                    tok_lps.extend((tgt_l - lse).cpu().tolist())
+                mean_lp = float(sum(tok_lps) / len(tok_lps)) if tok_lps else float("-inf")
+                results.append((mean_lp, tok_lps, r_ids))
+            del hidden, input_ids, attention_mask
+        else:
+            logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
+            for i, (c, r_ids) in enumerate(zip(resp_starts, resp_slices)):
+                if not r_ids:
+                    results.append((float("-inf"), [], []))
+                    continue
+                start_pos = max(0, c - 1)
+                end_pos = start_pos + len(r_ids)
+                row_logits = logits[i, start_pos:end_pos, :].float()
+                row_targets = input_ids[i, c : c + len(r_ids)]
+                target_logits = torch.gather(row_logits, dim=-1, index=row_targets.unsqueeze(-1)).squeeze(-1)
+                lse = torch.logsumexp(row_logits, dim=-1)
+                tok_lps = (target_logits - lse).cpu().tolist()
+                mean_lp = float(sum(tok_lps) / len(tok_lps)) if tok_lps else float("-inf")
+                results.append((mean_lp, tok_lps, r_ids))
+            del logits, input_ids, attention_mask
 
     return results
 
