@@ -1,0 +1,6 @@
+[submodule "external/dllm"]
+	path = external/dllm
+	url = https://github.com/ZHZisZZ/dllm.git
+[submodule "external/finetuning-with-sampling"]
+	path = external/finetuning-with-sampling
+	url = https://github.com/aakaran/finetuning-with-sampling.git

@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Secrets & local environment config (NEVER commit credentials!)
+.env
+.env.local
+
+# Heavy model checkpoints, caches, and temporary artifacts
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+wandb/
+.cache/
+.pytest_cache/
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc

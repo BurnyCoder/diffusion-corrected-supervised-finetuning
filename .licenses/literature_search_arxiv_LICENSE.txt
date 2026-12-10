@@ -1,0 +1,27 @@
+arXiv Terms of Use Compliance Record (literature-search-arxiv skill)
+====================================================================
+User Notification Timestamp: 2026-12-10
+Notice Provided: Use of the arXiv API and retrieved papers is governed by arXiv's Terms of Use (https://info.arxiv.org/help/api/tou.html). All API/download requests respect arXiv rate limits (<= 1 request per 3 seconds) and proper attribution is provided in all reports, README, and papers.
+
+Retrieved / Cited arXiv Papers:
+1. https://arxiv.org/abs/2610.02140 — Aayush Karan, Sitan Chen, Yilun Du (2026), "Finetuning with Sampling: SFT Learns Better Than You Think"
+2. https://arxiv.org/abs/2602.06964 — Grace Luo, Jiahai Feng, Trevor Darrell, Alec Radford, Jacob Steinhardt (2026), "Learning a Generative Meta-Model of LLM Activations (GLP)"
+3. https://arxiv.org/abs/2406.07524 — Subham Sekhar Sahoo et al. (2024), "Simple and Effective Masked Diffusion Language Models (MDLM)"
+4. https://arxiv.org/abs/2406.04329 — Jiaxin Shi et al. (2024), "Simplified and Generalized Masked Diffusion for Discrete Data"
+5. https://arxiv.org/abs/2410.17891 — Shansan Gong et al. (2024/2025), "Scaling Diffusion Language Models via Adaptation from Autoregressive Models (DiffuLLaMA)"
+6. https://arxiv.org/abs/2502.09992 — Shen Nie et al. (2025), "Large Language Diffusion Models (LLaDA)"
+7. https://arxiv.org/abs/2503.00307 — Guanghan Wang et al. (2025), "Remasking Discrete Diffusion Models with Inference-Time Scaling (ReMDM)"
+8. https://arxiv.org/abs/2503.09573 — Marianne Arriola et al. (2025), "Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models (BD3-LM)"
+9. https://arxiv.org/abs/2508.15487 — Jiacheng Ye et al. (2025), "Dream 7B: Diffusion Large Language Models"
+10. https://arxiv.org/abs/2506.09018 — Marton Havasi, Brian Karrer, Itai Gat, Ricky T. Q. Chen (2025), "Edit Flows: Flow Matching with Edit Operations"
+11. https://arxiv.org/abs/2407.15595 — Itai Gat et al. (2024), "Discrete Flow Matching"
+12. https://arxiv.org/abs/2310.16834 — Aaron Lou, Chenlin Meng, Stefano Ermon (2023/2024), "Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution (SEDD)"
+13. https://arxiv.org/abs/2108.01073 — Chenlin Meng et al. (2021/2022), "SDEdit: Guided Image Synthesis and Editing with Stochastic Differential Equations"
+14. https://arxiv.org/abs/2502.19765 — Che Hyun Lee et al. (2025), "EdiText: Controllable Coarse-to-Fine Text Editing with Diffusion Language Models"
+15. https://arxiv.org/abs/2509.04259 — Idan Shenfeld, Jyothish Pari, Pulkit Agrawal (2025), "RL's Razor: Why Online Reinforcement Learning Forgets Less"
+16. https://arxiv.org/abs/2508.05629 — Yongliang Wu et al. (2025/2026), "On the Generalization of SFT: A Reinforcement Learning Perspective with Reward Rectification (DFT)"
+17. https://arxiv.org/abs/2509.23753 — He Zhu et al. (2025/2026), "Anchored Supervised Fine-Tuning (ASFT)"
+18. https://arxiv.org/abs/2505.16984 — Mingyang Liu, Gabriele Farina, Asuman E. Ozdaglar (2025), "UFT: Unifying Supervised and Reinforcement Fine-Tuning"
+19. https://arxiv.org/abs/2601.18734 — Self-Distilled Reasoner / On-Policy Self-Distillation (OPSD) (2026)
+20. https://arxiv.org/abs/2108.02497 — Michael A. Lones (2021), "How to Avoid Machine Learning Pitfalls: A Guide for Academic Researchers"
+21. https://arxiv.org/abs/1807.03341 — Zachary C. Lipton, Jacob Steinhardt (2018), "Troubling Trends in Machine Learning Scholarship"
