@@ -81,3 +81,15 @@
    - **Trace Length Confounder:** Token-length distributions of raw expert traces, base rollouts, MCMC traces, and D-SFT traces are logged; `Control-LengthMatched` tests whether truncation/length shifts alone explain any retention differences.
    - **Seed & Hyperparameter Sensitivity:** Primary SFT methods are run across 3 seeds (`42, 1337, 2026`), plus LR sweep `{5e-6, 1e-5, 5e-5}` and epoch sweep `{1, 2}` (matching [arXiv:2610.02140](https://arxiv.org/abs/2610.02140)).
 6. **Pre-Registered vs. Exploratory Tagging:** Every result in `reports/experiments/` and `reports/paper.pdf` is explicitly tagged `[PRE-REGISTERED]` or `[EXPLORATORY / POST-HOC]`. Any exploratory follow-up (such as `EditFlow` variable-length ablation if fixed-length masking fails) is explicitly labeled post-hoc.
+
+---
+
+## 5. Pre-Results Addendum 1.1 (From Adversarial Review #1, Still Pre-Results)
+
+*Added 2026-12-10 prior to any model execution or data generation, resolving four findings from [reports/reviews/review-01-preregistration.md](reviews/review-01-preregistration.md):*
+
+1. **No Multi-Seed McNemar Pseudoreplication:** Exact two-sided McNemar's test is computed strictly **per matched random seed** on the $n$ independent test items (`n=600` Chemistry, `n=1,024` MATH). For multi-seed ($\ge 3$ seeds) aggregate inference, we use a **cluster-paired item-level bootstrap** ($B=10{,}000$) over per-item cross-seed mean differences $\Delta_i = \bar{a}_{A,i} - \bar{a}_{B,i}$ ($i=1,\dots,n$), keeping effective sample size strictly at $n$ items.
+2. **Matched Token Budget for Cross-Model Control (`D02`):** In addition to matching prompt lists, initialization (`Qwen/Qwen2.5-0.5B`), and optimizer steps, `D02` ($D_\phi^{\text{OLMo}}$) must match `D01` ($D_\phi^{\text{Qwen}}$) within $\pm 2\%$ on **total response training tokens**, with rollout length and `\boxed{}` formatting distributions logged explicitly for both `R01` and `R02`.
+3. **Answer-Span-Protected Reasoning Ablation (`D-SFT-ReasoningOnly`):** To separate *reasoning-chain manifold projection* from *mechanical corruption of the final answer token* under uniform/surprisal masking, we pre-register `D-SFT-ReasoningOnly` (freezing only the extracted final `\boxed{...}` / final balanced equation line while applying discrete SDEdit to the reasoning trace), always reported distinctly from pure unfiltered `D-SFT-Uniform`/`D-SFT-Surprisal` and rejection-filtered `D-SFT-BoK`.
+4. **Exact MCMC Block Parity:** Chemistry MCMC (`T06-chem-mcmc`) uses `block_num=58` (`jump_size=32`, matching `external/finetuning-with-sampling/boost_sci.py:278` & `scripts/boost_sci.sh`); Math MCMC uses `block_num=32` (`jump_size=58`, matching `boost_math.py:284` & `scripts/boost_math.sh`).
+
