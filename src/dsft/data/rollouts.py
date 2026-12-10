@@ -96,6 +96,8 @@ def score_sequence_logprobs(
         for p_text, r_text in zip(batch_p, batch_r):
             p_formatted = format_chat_prompt(p_text, tokenizer) if use_chat_template else p_text
             p_ids = tokenizer.encode(p_formatted, add_special_tokens=False)
+            if not p_ids:
+                raise ValueError("Prompt tokenized to 0 tokens; conditional log-prob requires >=1 prefix token.")
             r_ids = tokenizer.encode(r_text, add_special_tokens=False)
             # Local explanation: Preserve prompt + truncate tail only if combined length exceeds `max_length`.
             avail = max(1, max_length - len(p_ids))

@@ -37,6 +37,7 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "fastapi>=0.115.0",
     "uvicorn>=0.32.0",
+    "hf-xet>=1.8.2",
 ]
 
 [dependency-groups]
