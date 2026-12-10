@@ -153,7 +153,7 @@ def collect_base_rollouts(
     telemetry: TelemetryWriter | None = None,
     max_total_tokens: int | None = None,
 ) -> Path:
-    """
+    r"""
     Global context: Resumable batched generator sampling $y \sim p_{\text{base}}(\cdot \mid x)$
     into durable JSONL (`output_path`). Supports token-budget matching (`max_total_tokens`)
     for the cross-model OLMo control (Preregistration Addendum 1.1).
