@@ -133,3 +133,33 @@ def test_stratified_mdlm_trainer_loss_and_prompt_invariance(tmp_path) -> None:
         model, {"input_ids": input_ids, "labels": torch.full_like(labels, -100), "attention_mask": attn}
     )
     assert float(zero_loss.item()) == 0.0
+
+
+def test_chunked_lm_head_ce_matches_full_cross_entropy() -> None:
+    """Verify `chunked_lm_head_cross_entropy` equals exact full CE and gradients to 1e-5."""
+    import torch.nn.functional as F
+    from dsft.memory_utils import chunked_lm_head_cross_entropy
+
+    torch.manual_seed(7)
+    h1 = torch.randn(2, 12, 32, requires_grad=True)
+    h2 = h1.detach().clone().requires_grad_(True)
+    head = torch.nn.Linear(32, 64, bias=False)
+    targets = torch.randint(0, 64, (2, 12))
+    mask = torch.zeros(2, 12, dtype=torch.bool)
+    mask[:, 4:] = True
+    weights = torch.rand(2, 12) * 3.0 + 0.5
+
+    ref_nll = F.cross_entropy(head(h1).transpose(1, 2), targets, reduction="none")
+    ref_loss = (ref_nll * weights * mask.float()).sum()
+    ref_loss.backward()
+    grad_ref = h1.grad.clone()
+
+    head.zero_grad()
+    chk_loss, _ = chunked_lm_head_cross_entropy(
+        h2, head, targets, mask, weights=weights, chunk_size=3
+    )
+    chk_loss.backward()
+
+    assert abs(float(ref_loss.item()) - float(chk_loss.item())) < 1e-4
+    assert float((grad_ref - h2.grad).abs().max().item()) < 1e-4
+

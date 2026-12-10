@@ -146,7 +146,11 @@ def infill_masked_responses(
     )
     out = sampler.infill(canvases, config=cfg, return_dict=False)
     # Local explanation: `DreamSampler.infill` right-aligns each sequence; final `len(r)` tokens are response.
-    return [out[i, -len(r) :].cpu().tolist() for i, r in enumerate(masked_resp_ids_batch)]
+    # Guard `len(r) > 0` because Python `-0:` would otherwise slice the entire prompt tensor!
+    return [
+        out[i, -len(r) :].cpu().tolist() if len(r) > 0 else []
+        for i, r in enumerate(masked_resp_ids_batch)
+    ]
 
 
 @torch.no_grad()

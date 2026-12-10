@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-10  
 **Hardware:** 1× NVIDIA GeForce RTX 5070 Laptop GPU (8 GB VRAM, Blackwell `sm_120`, `bf16`), 32 GB System RAM, `D:\AI\diffusion-corrected-supervised-finetuning` checkpoint storage.  
-**Execution Order:** Strictly follows `02-order-of-work.md`: (1) Rollouts & Diffusion Meta-Model → (2) Main Method single seed + non-trained/Vanilla baselines → (3) Additional Main variants → (4) Trained Baselines & Causal Controls → (5) Math + OOD + Pass@k → (6) Ablations, Scaling & Multi-Seed / Hyperparameter Sensitivity. Every model is pushed to GitHub & Hugging Face collection after training and after evaluation.
+**Execution Order:** Strictly follows `02-order-of-work.md` & user direction: (1) Non-trained `Base` eval + Rollouts & Diffusion Meta-Model ($D_\phi^{\text{Qwen}}$) → (2) **Main (Ours)** single-seed SFT (`D-SFT-Uniform`, then `D-SFT-Surprisal`, `D-SFT-ReMDM`, `D-SFT-ReasoningOnly`, `D-SFT-BoK`) → (3) Trained Baselines (`Vanilla-SFT`, `Prompt-Rewrite k=0`, `MCMC-Sampling-SFT`, `KL-Regularized-SFT`) & Causal Controls (`CrossModel OLMo-2-1B`, `InitOnly`, `RandomMask`, `LengthMatched`) → (4) Math + OOD + Pass@k → (5) Ablations, Scaling & Multi-Seed / Hyperparameter Sensitivity. Every model is pushed to GitHub & Hugging Face collection after training and after evaluation.
 
 ---
 
@@ -55,12 +55,12 @@ Standard SFT hyperparameters (matching `external/finetuning-with-sampling/script
 
 | Run ID | Stage | Training Data | Seeds | SFT Variant | Evaluations Executed |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `E00-base` | Stage 3 | None (frozen `Qwen2.5-1.5B-Instruct`) | — | Base model | Chem test (600), MATH test (1,024), OOD (`AMC`, `GSM8K`, `MATH-TTT`), Prior Retention (`MMLU`, `GPQA`, `GSM8K`), Pass@k |
-| `S01-chem-vanilla` | Stage 3 | Raw `sci_train` (1,800) | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Chem test (600) + Prior Retention (`MMLU`, `GPQA`, `GSM8K`) + $\widehat{\mathrm{KL}}$ |
-| `S02-chem-dsft-uniform` | Stage 3 | `T01` at $t_0^*$ | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same (First Main Method Run!) |
-| `S03-chem-dsft-surprisal` | Stage 4 | `T02` at $t_0^*$ | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
-| `S04-chem-dsft-remdm` | Stage 4 | `T03` | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
-| `S05-chem-dsft-bok` | Stage 4 | `T04` | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
+| `E00-base` | Stage 3 (first) | None (frozen `Qwen2.5-1.5B-Instruct`, non-trained) | — | Base model | Chem test (600), MATH test (1,024), OOD (`AMC`, `GSM8K`, `MATH-TTT`), Prior Retention (`MMLU`, `GPQA`, `GSM8K`), Pass@k |
+| `S02-chem-dsft-uniform` | Stage 3 (1st trained!) | `T01` at $t_0^*$ | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Chem test (600) + Prior Retention (`MMLU`, `GPQA`, `GSM8K`) + $\widehat{\mathrm{KL}}$ (**First Trained Model — Main Ours!**) |
+| `S03-chem-dsft-surprisal` | Stage 4 (Main) | `T02` at $t_0^*$ | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
+| `S04-chem-dsft-remdm` | Stage 4 (Main) | `T03` | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
+| `S05-chem-dsft-bok` | Stage 4 (Main) | `T04` | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
+| `S01-chem-vanilla` | Stage 5 (Baselines) | Raw `sci_train` (1,800) | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same (Trained AFTER Main Ours) |
 | `S06-chem-prompt-rewrite` | Stage 5 | `T05` (`k=0`) | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
 | `S07-chem-mcmc` | Stage 5 | `T06` (MCMC) | `42` (+ `1337, 2026` in Stage 7) | Standard SFT | Same |
 | `S08-chem-kl-sft` | Stage 5 | Raw `sci_train` | `42` | SFT + $\beta\,\mathrm{KL}(p_\theta \| p_{\text{base}})$ ($\beta=0.05$) | Same (tests data projection vs. loss-level KL penalty) |
