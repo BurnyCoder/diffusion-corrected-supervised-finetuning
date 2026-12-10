@@ -133,13 +133,18 @@ def evaluate_benchmark(
                             toks = toks[: int(hits[0].item())]
                     decoded_batch.append(tokenizer.decode(toks, skip_special_tokens=True))
 
+                # Local explanation: Free generation KV/token buffers before scoring log-probs on 8 GB VRAM.
+                del enc, gen_ids
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+
                 # Local explanation: Score each generated response under evaluated policy `p_theta`.
                 policy_scores = score_sequence_logprobs(
                     model,
                     tokenizer,
                     [ex.prompt for ex, _ in batch],
                     decoded_batch,
-                    batch_size=min(cfg.batch_size, 4),
+                    batch_size=min(cfg.batch_size, 2),
                     max_length=2048,
                 )
 
@@ -203,30 +208,36 @@ def evaluate_benchmark(
     kl_mean = None
     base_lp_mean = None
     if cfg.base_model_for_kl and sample0:
-        base_model, base_tok = load_causal_lm(cfg.base_model_for_kl)
-        try:
-            base_scores = score_sequence_logprobs(
-                base_model,
-                base_tok,
-                [r["prompt"] for r in sample0],
-                [r["response"] for r in sample0],
-                batch_size=4,
-                max_length=2048,
-            )
-            diffs = []
-            blps = []
-            for r, (blp, _, _) in zip(sample0, base_scores):
-                plp = float(r.get("policy_avg_logprob", float("nan")))
-                if math.isfinite(plp) and math.isfinite(blp):
-                    diffs.append(plp - blp)
-                    blps.append(blp)
-            if diffs:
-                kl_mean = float(sum(diffs) / len(diffs))
-                base_lp_mean = float(sum(blps) / len(blps))
-        finally:
-            del base_model
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+        if cfg.base_model_for_kl == cfg.model_path:
+            # Local explanation: Evaluating the frozen base model against itself gives exact KL = 0.0.
+            plps = [float(r["policy_avg_logprob"]) for r in sample0 if math.isfinite(float(r.get("policy_avg_logprob", float("nan"))))]
+            kl_mean = 0.0
+            base_lp_mean = float(sum(plps) / len(plps)) if plps else None
+        else:
+            base_model, base_tok = load_causal_lm(cfg.base_model_for_kl)
+            try:
+                base_scores = score_sequence_logprobs(
+                    base_model,
+                    base_tok,
+                    [r["prompt"] for r in sample0],
+                    [r["response"] for r in sample0],
+                    batch_size=2,
+                    max_length=2048,
+                )
+                diffs = []
+                blps = []
+                for r, (blp, _, _) in zip(sample0, base_scores):
+                    plp = float(r.get("policy_avg_logprob", float("nan")))
+                    if math.isfinite(plp) and math.isfinite(blp):
+                        diffs.append(plp - blp)
+                        blps.append(blp)
+                if diffs:
+                    kl_mean = float(sum(diffs) / len(diffs))
+                    base_lp_mean = float(sum(blps) / len(blps))
+            finally:
+                del base_model
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
     # Local explanation: Aggregate overall accuracy, per-task-type accuracy, and Pass@k curves.
     by_item: dict[int, list[int]] = {}
