@@ -108,6 +108,7 @@ def test_stratified_mdlm_trainer_loss_and_prompt_invariance(tmp_path) -> None:
         eval_strategy="no",
         report_to="none",
         use_cpu=True,
+        bf16=False,
     )
     trainer = StratifiedMDLMTrainer(model=model, processing_class=_DummyTok(), args=args)
 
@@ -133,6 +134,30 @@ def test_stratified_mdlm_trainer_loss_and_prompt_invariance(tmp_path) -> None:
         model, {"input_ids": input_ids, "labels": torch.full_like(labels, -100), "attention_mask": attn}
     )
     assert float(zero_loss.item()) == 0.0
+
+    # Local explanation: Confirm chunked NLL/PPL meter matches full-logit `return_outputs=True` identically.
+    trainer.meter.finalize("train")  # reset accumulated train stats
+    batch = {"input_ids": input_ids, "labels": labels, "attention_mask": attn}
+    torch.manual_seed(99)
+    loss_chunked = trainer.compute_loss(model, batch, return_outputs=False)
+    stats_chunked = trainer.meter.finalize("train")
+    torch.manual_seed(99)
+    loss_full, _ = trainer.compute_loss(model, batch, return_outputs=True)
+    stats_full = trainer.meter.finalize("train")
+    assert abs(float(loss_chunked.item()) - float(loss_full.item())) < 1e-4
+    assert abs(stats_chunked["nll"] - stats_full["nll"]) < 1e-4
+    assert abs(stats_chunked["ppl"] - stats_full["ppl"]) / max(1.0, stats_full["ppl"]) < 1e-4
+
+    # Local explanation: Confirm `prediction_step(..., prediction_loss_only=True)` runs cleanly via chunked CE.
+    model.eval()
+    torch.manual_seed(99)
+    eval_loss, eval_logits, eval_labels = trainer.prediction_step(
+        model, batch, prediction_loss_only=True
+    )
+    assert eval_logits is None and eval_labels is None
+    assert abs(float(eval_loss.item()) - float(loss_full.item())) < 1e-4
+    eval_stats = trainer.meter.finalize("eval")
+    assert abs(eval_stats["nll"] - stats_full["nll"]) < 1e-4
 
 
 def test_chunked_lm_head_ce_matches_full_cross_entropy() -> None:
