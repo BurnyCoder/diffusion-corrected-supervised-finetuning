@@ -1,0 +1,16 @@
+{
+  "run_name": "diag_D01_surprisal_t030_n32",
+  "is_diagnostic": true,
+  "output_path": "D:\\AI\\diffusion-corrected-supervised-finetuning\\scratch\\diag_D01_surprisal_t030.jsonl",
+  "mode": "diag_surprisal_temp0.6",
+  "t0": 0.3,
+  "count": 32,
+  "mean_orig_logprob": -1.3725455735417285,
+  "mean_proj_logprob": -2.030931023850993,
+  "mean_delta_logprob": -0.6583854503092645,
+  "orig_preservation_rate": 0.9375,
+  "proj_preservation_rate": 0.875,
+  "mean_edit_fraction": 0.210853125,
+  "fallback_rate": 0.0,
+  "total_runtime_sec": 86.6688
+}

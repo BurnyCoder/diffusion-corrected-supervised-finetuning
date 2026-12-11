@@ -1,0 +1,16 @@
+{
+  "run_name": "diag_D01_uniform_t030_n32",
+  "is_diagnostic": true,
+  "output_path": "D:\\AI\\diffusion-corrected-supervised-finetuning\\scratch\\diag_D01_uniform_t030.jsonl",
+  "mode": "diag_uniform_temp0.6",
+  "t0": 0.3,
+  "count": 32,
+  "mean_orig_logprob": -1.3725455735417285,
+  "mean_proj_logprob": -1.8216543071869065,
+  "mean_delta_logprob": -0.44910873364517806,
+  "orig_preservation_rate": 0.9375,
+  "proj_preservation_rate": 0.875,
+  "mean_edit_fraction": 0.09279375,
+  "fallback_rate": 0.0,
+  "total_runtime_sec": 97.1288
+}

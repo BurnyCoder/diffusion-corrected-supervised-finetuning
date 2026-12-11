@@ -45,13 +45,89 @@
       }
     }
   ],
-  "projection_diagnostics": [],
-  "diffusion_models": [],
+  "projection_diagnostics": [
+    {
+      "run_name": "diag_D01_surprisal_t030_n32",
+      "is_diagnostic": true,
+      "output_path": "D:\\AI\\diffusion-corrected-supervised-finetuning\\scratch\\diag_D01_surprisal_t030.jsonl",
+      "mode": "diag_surprisal_temp0.6",
+      "t0": 0.3,
+      "count": 32,
+      "mean_orig_logprob": -1.3725455735417285,
+      "mean_proj_logprob": -2.030931023850993,
+      "mean_delta_logprob": -0.6583854503092645,
+      "orig_preservation_rate": 0.9375,
+      "proj_preservation_rate": 0.875,
+      "mean_edit_fraction": 0.210853125,
+      "fallback_rate": 0.0,
+      "total_runtime_sec": 86.6688
+    },
+    {
+      "run_name": "diag_D01_uniform_t030_n32",
+      "is_diagnostic": true,
+      "output_path": "D:\\AI\\diffusion-corrected-supervised-finetuning\\scratch\\diag_D01_uniform_t030.jsonl",
+      "mode": "diag_uniform_temp0.6",
+      "t0": 0.3,
+      "count": 32,
+      "mean_orig_logprob": -1.3725455735417285,
+      "mean_proj_logprob": -1.8216543071869065,
+      "mean_delta_logprob": -0.44910873364517806,
+      "orig_preservation_rate": 0.9375,
+      "proj_preservation_rate": 0.875,
+      "mean_edit_fraction": 0.09279375,
+      "fallback_rate": 0.0,
+      "total_runtime_sec": 97.1288
+    }
+  ],
+  "diffusion_models": [
+    {
+      "run_name": "D01-mdlm-qwen-chem",
+      "objective": "mdlm",
+      "init_model_name": "Qwen/Qwen2.5-0.5B",
+      "final_model_dir": "D:\\AI\\diffusion-corrected-supervised-finetuning\\checkpoints\\diffusion\\D01-mdlm-qwen-chem\\final",
+      "data_stats": {
+        "total_raw_rollouts": 5386,
+        "unique_prompts": 3593,
+        "val_prompts": 180,
+        "train_examples": 5113,
+        "val_examples": 273,
+        "train_response_tokens": 2070381,
+        "val_response_tokens": 111691
+      },
+      "train_metrics": {
+        "train_runtime": 2581.7952,
+        "train_samples_per_second": 5.941,
+        "train_steps_per_second": 0.186,
+        "total_flos": 1.9682088432973824e+16,
+        "train_loss": 46.793680826822914,
+        "epoch": 3.0
+      },
+      "eval_metrics": {
+        "eval_loss": 2.317370653152466,
+        "eval_runtime": 10.2386,
+        "eval_samples_per_second": 26.664,
+        "eval_steps_per_second": 13.381,
+        "epoch": 3.0
+      },
+      "peak_vram_gb": 3.02
+    }
+  ],
   "paired_tests": [],
   "figures": [
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_architecture.png",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_architecture.pdf",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_sdedit_process.gif",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_diffusion_convergence.png",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_diffusion_convergence.pdf",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_sdedit_pareto.png",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_sdedit_pareto.pdf",
     "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_acc_chemistry.png",
     "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_acc_chemistry.pdf",
     "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_acc_vs_retention.png",
-    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_acc_vs_retention.pdf"
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_acc_vs_retention.pdf",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_loss_curves.png",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_loss_curves.pdf",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_twitter_summary.png",
+    "C:\\Users\\Happy\\Documents\\projects\\diffusion-corrected-supervised-finetuning\\reports\\figures\\fig_neurips_poster.png"
   ]
 }

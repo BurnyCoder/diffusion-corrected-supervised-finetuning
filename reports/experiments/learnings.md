@@ -1,6 +1,6 @@
 # Master Learnings Log (`learnings.md`)
 
-**Last Updated:** 2026-12-10  
+**Last Updated:** 2026-12-11  
 Tracks every scientific, mathematical, data-integrity, and engineering insight learned from literature review, code audits, bugs, fixes, and experiments.
 
 ---
@@ -21,3 +21,7 @@ Tracks every scientific, mathematical, data-integrity, and engineering insight l
 2. **Eliminating Log-Prob Scoring OOM (20× Lower VRAM):** `score_sequence_logprobs` initially OOM'd at `batch_size=16` by computing batched fp32 `log_softmax` (`3.7 GB`). Switching to `backbone` hidden states + per-row 256-token chunked `lm_head` `logsumexp` cut scoring VRAM to `0.2 GB`, unlocking `batch_size=24–32` generation at **`380.2 tok/s`** (`3.96 GB` VRAM).
 3. **Early `.env` Loading Before `transformers` Import:** `huggingface_hub` binds `HF_HOME` at import time; moving `load_dotenv()` into `src/dsft/__init__.py` guarantees all models and datasets cache strictly under `D:\AI\hf_cache`.
 4. **Windows POSIX `resource` Shim:** `external/dllm`'s unused GRPO code-reward module imports Unix-only `resource` at top-level import; injecting a 2-line Windows stub in `model_setup.py` keeps the pinned `external/dllm` submodule completely unmodified.
+5. **Chunked MDLM Meter Parity & `HF_TOKEN_PATH` Fix:** Caught and fixed a double-weighting bug in `StratifiedMDLMTrainer`'s chunked `NLLMetric`/`PPLMetric` meter plus full-logit `prediction_step` overhead (`PR #8`), enabling exact 10s evals (`eval_ppl: 16.19 → 9.38`). Added automatic `HF_TOKEN_PATH` fallback in `src/dsft/__init__.py` so redirecting `HF_HOME` to `D:/AI/hf_cache` preserves Hub upload auth.
+
+## 4. Preliminary Scientific Learnings From `D01-mdlm-qwen-chem`
+1. **Smooth ELBO Convergence Alone Is Not Enough for High-Temperature Single-Token SDEdit:** Even though `D01` converged monotonically without overfitting (`train_nll=2.228`, `eval_nll=2.238`, `eval_ppl=9.38`), a 32-example pre-sweep diagnostic at `temperature=0.6`, `steps=32`, and i.i.d. single-token masking gave negative $\Delta\bar{\ell}_{\text{base}}$ (`-0.449` uniform, `-0.658` surprisal; `R_pres = 87.5%`). Inspecting actual outputs immediately isolated three testable hypotheses for next session: (a) parallel unmasking at `temp=0.6` vs `dllm`'s default `temp=0.0`, (b) BPE subword-boundary splicing (`"   preting"`) from single-token i.i.d. masks vs contiguous span/suffix masks, and (c) 3-epoch `Qwen2.5-0.5B` (base) init vs `dllm`'s 10-epoch `lr=1e-4` recipe initialized from `Qwen2.5-0.5B-Instruct` matching `1.5B-Instruct`'s exact chat template. See [D01-mdlm-qwen-chem/learnings.md](D01-mdlm-qwen-chem/learnings.md).
