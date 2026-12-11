@@ -1,0 +1,31 @@
+{
+  "run_name": "D01-mdlm-qwen-chem",
+  "objective": "mdlm",
+  "init_model_name": "Qwen/Qwen2.5-0.5B",
+  "final_model_dir": "D:\\AI\\diffusion-corrected-supervised-finetuning\\checkpoints\\diffusion\\D01-mdlm-qwen-chem\\final",
+  "data_stats": {
+    "total_raw_rollouts": 5386,
+    "unique_prompts": 3593,
+    "val_prompts": 180,
+    "train_examples": 5113,
+    "val_examples": 273,
+    "train_response_tokens": 2070381,
+    "val_response_tokens": 111691
+  },
+  "train_metrics": {
+    "train_runtime": 2581.7952,
+    "train_samples_per_second": 5.941,
+    "train_steps_per_second": 0.186,
+    "total_flos": 1.9682088432973824e+16,
+    "train_loss": 46.793680826822914,
+    "epoch": 3.0
+  },
+  "eval_metrics": {
+    "eval_loss": 2.317370653152466,
+    "eval_runtime": 10.2386,
+    "eval_samples_per_second": 26.664,
+    "eval_steps_per_second": 13.381,
+    "epoch": 3.0
+  },
+  "peak_vram_gb": 3.02
+}

@@ -20,8 +20,13 @@ from typing import Any
 from dsft.analysis.figures import (
     plot_accuracy_bar_with_ci,
     plot_accuracy_vs_retention,
+    plot_architecture_diagram,
+    plot_diffusion_convergence,
     plot_loss_curves,
+    plot_neurips_poster,
     plot_sdedit_pareto,
+    plot_sdedit_process_gif,
+    plot_twitter_summary_card,
 )
 from dsft.analysis.stats import bootstrap_mean_ci, paired_mcnemar_and_bootstrap
 from dsft.config import get_config
@@ -151,8 +156,11 @@ def regenerate_all(
         for fp in sorted(t_dir.glob("*.jsonl")):
             telemetry_by_run[fp.stem] = load_jsonl(fp)
 
-    # Local explanation: Generate publication figures cleanly from loaded raw data.
+    # Local explanation: Generate publication figures, architecture, poster, X card & animated GIF.
     generated_figs: list[str] = []
+    generated_figs.extend(str(p) for p in plot_architecture_diagram(fig_dir))
+    generated_figs.extend(str(p) for p in plot_sdedit_process_gif(fig_dir))
+    generated_figs.extend(str(p) for p in plot_diffusion_convergence(telemetry_by_run, fig_dir))
     generated_figs.extend(str(p) for p in plot_sdedit_pareto(projection_rows, fig_dir))
     for domain in sorted(by_domain):
         generated_figs.extend(
@@ -160,6 +168,18 @@ def regenerate_all(
         )
     generated_figs.extend(str(p) for p in plot_accuracy_vs_retention(eval_rows, fig_dir))
     generated_figs.extend(str(p) for p in plot_loss_curves(telemetry_by_run, fig_dir))
+    generated_figs.extend(
+        str(p)
+        for p in plot_twitter_summary_card(
+            eval_rows, diffusion_rows, projection_rows, telemetry_by_run, fig_dir
+        )
+    )
+    generated_figs.extend(
+        str(p)
+        for p in plot_neurips_poster(
+            eval_rows, diffusion_rows, projection_rows, telemetry_by_run, fig_dir
+        )
+    )
 
     # Local explanation: Emit Markdown evaluation table for direct inclusion in README & reports.
     md_lines = [
@@ -198,6 +218,27 @@ def regenerate_all(
             f"| `{r['run_name']}` | {r.get('domain', '-')} | {r.get('num_items', '-')} | "
             f"{acc} | {ci_str} | {decontam} | {prior} | {kl} |"
         )
+
+    if diffusion_rows:
+        md_lines.extend(
+            [
+                "",
+                "## Diffusion Meta-Model Training Runs",
+                "",
+                "| Run | Init | Objective | Train Traces | Train Resp. Tokens | Val Traces | Final Eval Loss | Runtime (s) | Peak VRAM (GB) |",
+                "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for d in sorted(diffusion_rows, key=lambda x: str(x.get("run_name", ""))):
+            ds = d.get("data_stats", {})
+            tm = d.get("train_metrics", {})
+            em = d.get("eval_metrics", {})
+            md_lines.append(
+                f"| `{d.get('run_name')}` | `{d.get('init_model_name')}` | `{d.get('objective')}` | "
+                f"{ds.get('train_examples', '-')} | {ds.get('train_response_tokens', '-')} | "
+                f"{ds.get('val_examples', '-')} | {float(em.get('eval_loss', 0.0)):.4f} | "
+                f"{float(tm.get('train_runtime', 0.0)):.1f} | {float(d.get('peak_vram_gb', 0.0)):.2f} |"
+            )
 
     if projection_rows:
         md_lines.extend(
