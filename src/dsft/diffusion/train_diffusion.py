@@ -71,6 +71,19 @@ def build_diffusion_trainer_classes() -> tuple[type, type]:
     class StratifiedMDLMTrainer(BaseMDLMTrainer):
         """Thin subclass of `dllm.MDLMTrainer` using MDLM antithetic stratified timesteps."""
 
+        @torch.no_grad()
+        def prediction_step(self, model, inputs, prediction_loss_only, ignore_keys=None):
+            # Local explanation: Override `BaseMDLMTrainer.prediction_step` so loss-only eval uses
+            # our exact chunked `lm_head` CE + `bf16` autocast instead of materializing full logits.
+            inputs = self._prepare_inputs(inputs)
+            if prediction_loss_only:
+                with self.compute_loss_context_manager():
+                    loss = self.compute_loss(model, inputs, return_outputs=False)
+                return (loss.detach(), None, None)
+            return super().prediction_step(
+                model, inputs, prediction_loss_only=False, ignore_keys=ignore_keys
+            )
+
         def compute_loss(
             self,
             model: transformers.PreTrainedModel | nn.Module,
@@ -113,8 +126,9 @@ def build_diffusion_trainer_classes() -> tuple[type, type]:
                 if self.right_shift_logits:
                     hidden = torch.cat([hidden[:, :1], hidden[:, :-1]], dim=1)
 
+                maskable_count = maskable_mask.sum().clamp_min(1)
                 if self.loss_norm_type == "token":
-                    norm_weights = loss_weights / maskable_mask.sum().clamp_min(1)
+                    norm_weights = loss_weights / maskable_count
                 elif self.loss_norm_type == "sequence":
                     norm_weights = loss_weights / (
                         maskable_mask.sum(-1, keepdim=True).clamp_min(1) * b
@@ -132,11 +146,19 @@ def build_diffusion_trainer_classes() -> tuple[type, type]:
                     weights=norm_weights,
                     chunk_size=256,
                 )
-                # Local explanation: Update `dllm` NLL/PPL meter using exact token-normalized loss.
+                # Local explanation: `dllm.NLLMetric` inherits `torchmetrics.MeanMetric`, which
+                # computes `sum(value * weight) / sum(weight)`. Under `loss_norm_type == "token"`,
+                # `loss` already equals `sum(token_nll) / maskable_count`, so passing `value=loss`
+                # and `weight=maskable_mask.sum()` matches upstream `MDLMTrainer` meter values exactly.
+                meter_nll = (
+                    loss.detach()
+                    if self.loss_norm_type == "token"
+                    else loss.detach() * b / maskable_count
+                )
                 self.meter.update(
                     split="train" if model.training else "eval",
-                    value=loss.detach() * maskable_mask.sum().clamp_min(1),
-                    weight=maskable_mask.sum().to(dtype=hidden.dtype).detach(),
+                    value=meter_nll,
+                    weight=maskable_mask.sum().to(dtype=meter_nll.dtype).detach(),
                 )
                 return loss
 
